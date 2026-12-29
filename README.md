@@ -1,7 +1,7 @@
 # Polybuntu
 
 The guest image for [polybox](https://github.com/pilleye/polybox) boxes: Ubuntu 26.04 with sshd,
-Node, Python, Go, Rust, uv, GitHub CLI, headless Chrome, FFmpeg, Docker, CMake, T3 Code
+Node, Python, Go, Rust, uv, GitHub CLI, GitUI, headless Chrome, FFmpeg, Docker, CMake, T3 Code
 (`t3`) and Pi with `@cortexkit/pi-anthropic-auth`.
 
     docker pull ghcr.io/pilleyebot/polybuntu:latest
@@ -12,6 +12,16 @@ back to. Tools are the newest available at build time; the Ubuntu release is pin
 
 Set `POLYBOX_DOMAIN` when creating a container; the `box` command and the login message use it.
 It defaults to `example.com`.
+
+### GitUI keybindings
+
+New boxes use GitUI's Vim preset (`h`, `j`, `k`, `l` for navigation). Existing home directories
+are left untouched. To enable the preset there without replacing your own keybindings, run:
+
+```sh
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/gitui"
+mkdir -p "$config_dir" && cp -n /etc/skel/.config/gitui/key_bindings.ron "$config_dir/"
+```
 
 ### Claude subscription sign-in in Pi
 

@@ -29,6 +29,9 @@ cmake --version
 cargo --version
 rust-analyzer --version
 gh --version
+gitui --version
+cmp /etc/skel/.config/gitui/key_bindings.ron "$HOME/.config/gitui/key_bindings.ron"
+grep -Fq "move_down: Some(( code: Char('j')" "$HOME/.config/gitui/key_bindings.ron"
 docker --version
 ffmpeg -hide_banner -version | head -n 1
 test -x "$CHROME_PATH"

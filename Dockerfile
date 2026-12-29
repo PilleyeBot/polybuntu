@@ -92,6 +92,23 @@ RUN curl -fsSL https://t3.codes/install.sh \
     && chmod -R a+rX /usr/local/lib/t3 \
     && t3 --version
 
+# GitUI is not packaged in Ubuntu 26.04. Use the Vim preset from the same release.
+RUN version=v0.28.1 \
+    && case $(dpkg --print-architecture) in \
+        amd64) arch=x86_64; sha=f6149b9ae203397158b0c89c13cfde718e7121d3d3cd2ebc597f93d6628d9b5b ;; \
+        arm64) arch=aarch64; sha=2a640da05b73e9152a7bf92bfd7c23acd9d60438f4f2cabb62357014a5fd7c28 ;; \
+        *) echo 'Unsupported architecture for GitUI' >&2; exit 1 ;; \
+    esac \
+    && archive=$(mktemp) \
+    && curl -fsSL "https://github.com/gitui-org/gitui/releases/download/$version/gitui-linux-$arch.tar.gz" -o "$archive" \
+    && echo "$sha  $archive" | sha256sum -c - \
+    && tar -xzf "$archive" -C /usr/local/bin ./gitui \
+    && rm "$archive" \
+    && install -d /etc/skel/.config/gitui \
+    && curl -fsSL "https://raw.githubusercontent.com/gitui-org/gitui/$version/vim_style_key_config.ron" \
+        -o /etc/skel/.config/gitui/key_bindings.ron \
+    && gitui --version
+
 # The ubuntu image ships a uid-1000 "ubuntu" user; replace it with "dev".
 RUN userdel -r ubuntu 2>/dev/null; \
     useradd -m -u 1000 -s /bin/bash -G sudo,docker dev \
