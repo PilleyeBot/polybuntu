@@ -1,0 +1,7 @@
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowUsers dev
+X11Forwarding no
+AllowTcpForwarding yes
+PrintMotd yes

@@ -1,0 +1,104 @@
+#!/bin/bash
+# box: keep commands running in this box, restarted if they exit and after reboots.
+# Stand-in for systemd, which doesn't run under gVisor.
+set -euo pipefail
+
+SVC_DIR=$HOME/.config/box/services
+STATE_DIR=$HOME/.local/state/box
+# Filled in from POLYBOX_DOMAIN when the container first starts; the container's hostname is the box's name.
+DOMAIN=__DOMAIN__
+BOX=${HOSTNAME:-$(hostname)}
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    B=$'\e[1m' D=$'\e[2m' G=$'\e[32m' Y=$'\e[33m' R=$'\e[31m' C=$'\e[36m' X=$'\e[0m'
+else
+    B= D= G= Y= R= C= X=
+fi
+
+url() {
+    if [ "${1:-80}" = 80 ]; then printf 'https://%s.%s' "$BOX" "$DOMAIN"; else printf 'https://%s--%s.%s' "$BOX" "$1" "$DOMAIN"; fi
+}
+
+where() {
+    printf '%s %s on %s\n' "${B}This is box${X}" "${B}$BOX${X}" "${B}polybox ($DOMAIN)${X}"
+    printf '  %s  %s\n' "port 80        " "${C}$(url 80)${X}"
+    printf '  %s  %s\n' "any other port " "${C}$(url '<port>')${X}  ${D}(e.g. $(url 3000))${X}"
+    printf '  %s  %s\n' "who can open it" "${D}private by default: the owner signs in at${X} https://$DOMAIN/"
+    printf '  %s  %s\n' "               " "${D}to share it, the owner runs on their own computer:${X} ssh $DOMAIN share $BOX public${X}"
+    printf '  %s  %s\n' "               " "${D}or${X} ssh $DOMAIN share $BOX link --port <port> ${D}(a link anyone can use)${X}"
+    printf '  %s  %s\n' "shell          " "ssh $BOX@$DOMAIN"
+}
+
+usage() {
+    where
+    printf '\n%s %s\n\n' "${B}Keep commands running in this box${X}" "${D}(restarted when they exit, and after reboots)${X}"
+    printf '  %s <name> <command...>   %s\n' "${C}add${X}" "start a service (runs as dev, from ~)"
+    printf '  %s                       %s\n' "${C}ls${X}" "list services"
+    printf '  %s <name> [-f]         %s\n' "${C}logs${X}" "show a service's output"
+    printf '  %s <name>           %s\n' "${C}restart${X}" "restart a service"
+    printf '  %s <name>                %s\n' "${C}rm${X}" "stop and remove a service"
+    printf '  %s [port]               %s\n' "${C}url${X}" "this box's public URL for a port (default 80)"
+    printf '  %s                     %s\n' "${C}info${X}" "this box's name, URLs and who can open it"
+    printf '\n%s %s\n' "${D}Example:${X}" "${B}box add web \"cd ~/app && npm start\"${X}"
+    exit "${1:-0}"
+}
+
+die() { printf '%s %s\n' "${R}error:${X}" "$*" >&2; exit 1; }
+
+check_name() {
+    [[ ${1:-} =~ ^[a-z0-9][a-z0-9_-]{0,31}$ ]] || die "invalid service name: ${1:-} (lowercase letters, digits, - and _)"
+}
+
+exists() { [ -f "$SVC_DIR/$1" ] || die "no such service: $1 (${B}box ls${X} lists them)"; }
+
+running() {
+    local pid
+    pid=$(cat "$STATE_DIR/$1.pid" 2>/dev/null) && [ -d "/proc/$pid" ]
+}
+
+mkdir -p "$SVC_DIR" "$STATE_DIR"
+case ${1:-} in
+    add)
+        check_name "${2:-}"; [ $# -ge 3 ] || usage 1
+        n=$2; shift 2
+        printf '%s\n' "$*" >"$SVC_DIR/$n"
+        printf '%s %s  %s %s\n' "${G}${B}✓ added${X}" "${B}$n${X}" "${D}starts within a few seconds; output:${X}" "${B}box logs $n${X}"
+        printf '  %s %s %s %s\n' "${D}listening on port 80 is${X}" "${C}$(url 80)${X}" "${D}and port N is${X}" "${C}$(url N)${X}"
+        ;;
+    ls)
+        shopt -s nullglob
+        files=("$SVC_DIR"/*)
+        if [ ${#files[@]} -eq 0 ]; then
+            printf '%s %s\n' "${D}No services yet; start one with${X}" "${B}box add <name> <command>${X}"
+            exit 0
+        fi
+        printf '%s%-16s %-11s %s%s\n' "$D" NAME STATE COMMAND "$X"
+        for f in "${files[@]}"; do
+            n=${f##*/}
+            if running "$n"; then s="${G}● running${X}  "; else s="${Y}◐ starting${X} "; fi
+            printf '%s%-16s%s %s %s\n' "$B" "$n" "$X" "$s" "$(cat "$f")"
+        done
+        ;;
+    logs)
+        check_name "${2:-}"; exists "$2"
+        if [ "${3:-}" = -f ]; then tail -n 50 -F "$STATE_DIR/$2.log"; else tail -n 100 "$STATE_DIR/$2.log"; fi
+        ;;
+    restart)
+        check_name "${2:-}"; exists "$2"
+        sleep 1; touch "$SVC_DIR/$2"
+        printf '%s %s\n' "${G}${B}✓ restarting${X}" "${B}$2${X}"
+        ;;
+    rm)
+        check_name "${2:-}"; exists "$2"
+        rm -f "$SVC_DIR/$2"
+        printf '%s %s\n' "${R}${B}− removed${X}" "${B}$2${X}"
+        ;;
+    url)
+        port=${2:-80}
+        [[ $port =~ ^[0-9]{1,5}$ ]] && [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "invalid port: $port"
+        url "$port"; printf '\n'
+        ;;
+    info) where ;;
+    -h|--help|help|"") usage ;;
+    *) printf '%s unknown command %s\n\n' "${R}error:${X}" "$1" >&2; usage 1 ;;
+esac

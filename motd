@@ -1,0 +1,15 @@
+
+  polybox · __DOMAIN__ (gVisor)
+
+  Web:       https://<box>.__DOMAIN__        -> port 80
+             https://<box>--3000.__DOMAIN__  -> port 3000
+  Services:  box add web "cd ~/app && npm start"   (no systemd here; box help)
+  Chrome:    /headless-shell/headless-shell (also $CHROME_PATH). Drive it over
+             DevTools (Puppeteer/Playwright, --remote-debugging-port) with
+             --no-sandbox; one-shot --screenshot/--dump-dom hang in Chrome 156.
+  Persists:  everything under /home survives restarts and image upgrades;
+             system packages survive restarts only.
+  Docker:    only in --docker boxes. Nested containers on the default bridge
+             have no internet: use --network=host / build --network=host /
+             compose network_mode: host.
+
