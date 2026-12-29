@@ -3,7 +3,11 @@
 set -euo pipefail
 c=$(docker run -d --hostname smoke -e POLYBOX_DOMAIN=box.test "$1")
 trap 'docker rm -f "$c" >/dev/null' EXIT
-sleep 5
+# First boot initializes Pi's account store before starting sshd.
+for ((i=0; i<60; i++)); do
+    if docker exec "$c" pgrep -x sshd; then break; fi
+    sleep 1
+done
 docker exec "$c" pgrep -x sshd
 docker exec "$c" grep -q box.test /etc/motd
 [ "$(docker exec "$c" runuser -l dev -c 'box url')" = https://smoke.box.test ]
@@ -13,7 +17,10 @@ node --version
 node -e 'process.exit(process.version.includes("-") ? 1 : 0)' # no prereleases
 npm --version
 pi --version
-pi list | grep pi-anthropic-auth
+pi list | grep '/node_modules/@cortexkit/pi-anthropic-auth'
+if pi list | grep 'npm:@cortexkit/pi-anthropic-auth'; then exit 1; fi
+test -s "$HOME/.pi/agent/anthropic-auth-migration.json"
+opencode-anthropic-auth setup --help | grep -- '--host'
 t3 --version
 python3 --version
 uv --version

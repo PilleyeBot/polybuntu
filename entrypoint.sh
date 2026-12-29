@@ -14,6 +14,18 @@ sed -i "s/__DOMAIN__/${POLYBOX_DOMAIN:-example.com}/g" /etc/motd /usr/local/bin/
 if [ ! -d /home/dev ]; then
     cp -a /etc/skel /home/dev
     chown -R dev:dev /home/dev
+
+    # Initialize the private CortexKit store in the actual home, not in /etc/skel.
+    # Setup also registers a second copy; keep the image-managed one instead.
+    if ! runuser -u dev -- timeout 45s bash -c '
+        set -e
+        ext="$(npm root -g)/@cortexkit/pi-anthropic-auth"
+        version="$(node -p '\''require(process.argv[1]).version'\'' "$ext/package.json")"
+        opencode-anthropic-auth setup --host pi --yes --no-claustrum
+        pi remove "npm:@cortexkit/pi-anthropic-auth@$version"
+    '; then
+        echo 'Pi Anthropic auth setup did not complete; see README for manual setup.' >&2
+    fi
 fi
 # Keep SSH host keys there so they survive image upgrades, and refresh dev's authorized_keys.
 install -d -m 700 "$HOSTKEY_DIR"

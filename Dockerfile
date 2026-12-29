@@ -74,12 +74,14 @@ RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent \
     && npm cache clean --force \
     && pi --version
 
-# Claude subscription sign-in for Pi (/claude). What `npx @cortexkit/opencode-anthropic-auth setup
-# --host pi` sets up, but installed outside /home so image upgrades update it. New homes are
-# copied from /etc/skel. Pi supplies the peer dependencies itself.
+# Register /claude for new homes. CortexKit's setup CLI initializes/migrates private
+# account state separately, as dev (see README). Match the CLI to the extension version.
 RUN npm install -g --ignore-scripts --legacy-peer-deps @cortexkit/pi-anthropic-auth \
+    && ext="$(npm root -g)/@cortexkit/pi-anthropic-auth" \
+    && version="$(node -p 'require(process.argv[1]).version' "$ext/package.json")" \
+    && npm install -g --ignore-scripts --legacy-peer-deps "@cortexkit/opencode-anthropic-auth@$version" \
+    && opencode-anthropic-auth setup --help >/dev/null \
     && npm cache clean --force \
-    && ext="$(npm root -g)/@cortexkit/pi-anthropic-auth" && test -f "$ext/package.json" \
     && install -d /etc/skel/.pi/agent \
     && jq -n --arg ext "$ext" '{packages: [$ext]}' > /etc/skel/.pi/agent/settings.json
 

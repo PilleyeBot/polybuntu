@@ -13,8 +13,25 @@ back to. Tools are the newest available at build time; the Ubuntu release is pin
 Set `POLYBOX_DOMAIN` when creating a container; the `box` command and the login message use it.
 It defaults to `example.com`.
 
-New homes load the Pi extension by default. In a box whose `/home` predates it, run
-`pi install /usr/lib/node_modules/@cortexkit/pi-anthropic-auth` once.
+### Claude subscription sign-in in Pi
+
+New boxes initialize the private account store on first boot, which requires npm registry access.
+Existing homes are left untouched. If **Start OAuth sign-in** says **Action failed** in an existing
+box, or first-boot setup failed, close all Pi, OpenCode, and LiteCode sessions in the box and run
+this once as `dev` (not with `sudo`):
+
+```sh
+opencode-anthropic-auth setup --host pi --yes --no-claustrum
+```
+
+On older images without the bundled setup command, use
+`npm_config_legacy_peer_deps=true npx --yes @cortexkit/opencode-anthropic-auth@2.32.1 setup --host pi --yes --no-claustrum`
+for the bundled extension version `2.32.1`.
+
+Setup registers an npm copy of the Pi extension. If `pi list` also shows the image's copy, remove
+only the npm registration using `pi remove` with the exact `npm:` entry from `pi list`. This keeps
+one copy loaded and lets future image upgrades update it. Then reopen Pi and use **Start OAuth
+sign-in** and **Finish OAuth sign-in** in the same `/claude` session.
 
 Build and test locally:
 
