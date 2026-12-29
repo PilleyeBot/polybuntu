@@ -19,7 +19,7 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/01_nodoc \
     && apt-get install -y --no-install-recommends \
         tini openssh-server sudo ca-certificates curl wget gnupg \
         git build-essential pkg-config python3 python3-dev python3-pip python3-venv \
-        python-is-python3 pipx make \
+        python-is-python3 pipx make cmake \
         tmux vim neovim nano less htop btop jq sqlite3 ripgrep fd-find tree \
         unzip zip rsync file man-db manpages manpages-dev patch xxd ncurses-term \
         iproute2 iputils-ping dnsutils netcat-openbsd procps psmisc locales \

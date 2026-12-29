@@ -16,6 +16,7 @@ pi --version
 python3 --version
 uv --version
 go version
+cmake --version
 cargo --version
 rust-analyzer --version
 gh --version
