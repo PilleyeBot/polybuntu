@@ -74,6 +74,22 @@ RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent \
     && npm cache clean --force \
     && pi --version
 
+# Claude subscription sign-in for Pi (/claude). What `npx @cortexkit/opencode-anthropic-auth setup
+# --host pi` sets up, but installed outside /home so image upgrades update it. New homes are
+# copied from /etc/skel. Pi supplies the peer dependencies itself.
+RUN npm install -g --ignore-scripts --legacy-peer-deps @cortexkit/pi-anthropic-auth \
+    && npm cache clean --force \
+    && ext="$(npm root -g)/@cortexkit/pi-anthropic-auth" && test -f "$ext/package.json" \
+    && install -d /etc/skel/.pi/agent \
+    && jq -n --arg ext "$ext" '{packages: [$ext]}' > /etc/skel/.pi/agent/settings.json
+
+# T3 Code's CLI, newest stable release, also outside /home. Its installer unpacks into a private
+# (0700) directory, so open it up for dev.
+RUN curl -fsSL https://t3.codes/install.sh \
+        | T3CODE_HOME=/usr/local/lib/t3 T3CODE_INSTALL_BIN_DIR=/usr/local/bin sh \
+    && chmod -R a+rX /usr/local/lib/t3 \
+    && t3 --version
+
 # The ubuntu image ships a uid-1000 "ubuntu" user; replace it with "dev".
 RUN userdel -r ubuntu 2>/dev/null; \
     useradd -m -u 1000 -s /bin/bash -G sudo,docker dev \

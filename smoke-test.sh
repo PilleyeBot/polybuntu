@@ -13,6 +13,8 @@ node --version
 node -e 'process.exit(process.version.includes("-") ? 1 : 0)' # no prereleases
 npm --version
 pi --version
+pi list | grep pi-anthropic-auth
+t3 --version
 python3 --version
 uv --version
 go version
