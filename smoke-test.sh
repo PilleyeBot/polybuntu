@@ -1,8 +1,11 @@
 #!/bin/bash
 # Boot an image and check that its tools run: ./smoke-test.sh IMAGE
 set -euo pipefail
-c=$(docker run -d --hostname smoke -e POLYBOX_DOMAIN=box.test "$1")
-trap 'docker rm -f "$c" >/dev/null' EXIT
+# Polybox mounts an empty /home for new boxes. Don't copy the image's
+# build-time /home/dev into the volume, or first-boot setup will be skipped.
+c=$(docker run -d --hostname smoke -e POLYBOX_DOMAIN=box.test \
+    --mount type=volume,destination=/home,volume-nocopy "$1")
+trap 'if (( $? != 0 )); then docker logs "$c" >&2 || true; fi; docker rm -fv "$c" >/dev/null' EXIT
 # First boot initializes Pi's account store before starting sshd.
 for ((i=0; i<60; i++)); do
     if docker exec "$c" pgrep -x sshd; then break; fi
