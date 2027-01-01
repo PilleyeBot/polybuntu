@@ -85,12 +85,10 @@ RUN npm install -g --ignore-scripts --legacy-peer-deps @cortexkit/pi-anthropic-a
     && install -d /etc/skel/.pi/agent \
     && jq -n --arg ext "$ext" '{packages: [$ext]}' > /etc/skel/.pi/agent/settings.json
 
-# T3 Code's CLI, newest stable release, also outside /home. Its installer unpacks into a private
-# (0700) directory, so open it up for dev.
-RUN curl -fsSL https://t3.codes/install.sh \
-        | T3CODE_HOME=/usr/local/lib/t3 T3CODE_INSTALL_BIN_DIR=/usr/local/bin sh \
-    && chmod -R a+rX /usr/local/lib/t3 \
-    && t3 --version
+# Install Threads system-wide so it remains available when Polybox mounts /home.
+RUN curl -fsSL https://github.com/pilleye/threads-releases/releases/latest/download/install.sh \
+        | THREADS_BIN=/usr/local/bin sh \
+    && threads --version
 
 # GitUI is not packaged in Ubuntu 26.04. Use the Vim preset from the same release.
 RUN version=v0.28.1 \

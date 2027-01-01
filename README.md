@@ -1,8 +1,8 @@
 # Polybuntu
 
 The guest image for [polybox](https://github.com/pilleye/polybox) boxes: Ubuntu 26.04 with sshd,
-Node, Python, Go, Rust, uv, GitHub CLI, GitUI, headless Chrome, FFmpeg, Docker, CMake, T3 Code
-(`t3`) and Pi with `@cortexkit/pi-anthropic-auth`.
+Node, Python, Go, Rust, uv, GitHub CLI, GitUI, headless Chrome, FFmpeg, Docker, CMake, Threads
+(`threads`) and Pi with `@cortexkit/pi-anthropic-auth`.
 
     docker pull ghcr.io/pilleyebot/polybuntu:latest
 

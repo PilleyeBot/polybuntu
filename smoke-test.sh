@@ -21,7 +21,7 @@ pi list | grep '/node_modules/@cortexkit/pi-anthropic-auth'
 if pi list | grep 'npm:@cortexkit/pi-anthropic-auth'; then exit 1; fi
 test -s "$HOME/.pi/agent/anthropic-auth-migration.json"
 opencode-anthropic-auth setup --help | grep -- '--host'
-t3 --version
+threads --version
 python3 --version
 uv --version
 go version
